@@ -215,9 +215,15 @@ The following arguments are supported:
 - **authentication_type** (Optional, String)  
   Authentication type.  
   Need to be `md5` or `simple`.
+- **fast_interval** (Optional, Number)  
+  Fast advertisement interval (milliseconds).  
+  Conflict with `advertise_interval`.
 - **preempt** (Optional, Boolean)  
   Allow preemption.  
   Conflict with `no_preempt` when apply.
+- **preempt_hold_time** (Optional, Number)  
+  Preemption hold time (seconds).  
+  Requires `preempt`.
 - **no_preempt** (Optional, Boolean)  
   Don't allow preemption.  
   Conflict with `preempt` when apply.
@@ -311,6 +317,9 @@ Same as [`vrrp_group` arguments for address in family_inet](#vrrp_group-argument
 block but without `authentication_key`, `authentication_key_wo`, `authentication_key_wo_version`,
 `authentication_type` and with
 
+- **advertise_interval** (Optional, Number)  
+  Advertisement interval (milliseconds).  
+  Replace `advertise_interval` of family_inet (in seconds).
 - **virtual_link_local_address** (Optional, String)  
   Address IPv6 for Virtual link-local addresses.
 
