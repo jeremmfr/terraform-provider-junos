@@ -58,3 +58,32 @@ resource "junos_evpn" "testacc_evpn_ri2" {
     vrf_target          = "target:101:2"
   }
 }
+resource "junos_routing_instance" "testacc_evpn_ri3" {
+  name                        = "testacc_evpn_ri3"
+  type                        = ""
+  configure_type_singly       = true
+  configure_rd_vrfopts_singly = true
+  vtep_source_interface       = junos_interface_logical.testacc_evpn.name
+}
+resource "junos_evpn" "testacc_evpn_ri3" {
+  routing_instance              = junos_routing_instance.testacc_evpn_ri3.name
+  routing_instance_mac_vrf      = true
+  routing_instance_service_type = "vlan-aware"
+  encapsulation                 = "vxlan"
+  switch_or_ri_options {
+    route_distinguisher = "301:1"
+    vrf_target          = "target:301:2"
+  }
+}
+resource "junos_bridge_domain" "testacc_evpn_ri3" {
+  depends_on = [
+    junos_evpn.testacc_evpn_ri3,
+  ]
+  name             = "testacc_evpn_ri3"
+  routing_instance = junos_routing_instance.testacc_evpn_ri3.name
+  vlan_id          = 31
+  vxlan {
+    vni             = 10031
+    vni_extend_evpn = true
+  }
+}
