@@ -184,12 +184,16 @@ The following attributes are exported:
   Authentication key.
 - **authentication_type** (String)  
   Authentication type.
+- **fast_interval** (Number)  
+  Fast advertisement interval (milliseconds).
 - **no_accept_data** (Boolean)  
   Don't accept packets destined for virtual IP address.
 - **no_preempt** (Boolean)  
   Preemption not allowed.
 - **preempt** (Boolean)  
   Preemption allowed.
+- **preempt_hold_time** (Number)  
+  Preemption hold time (seconds).
 - **priority** (Number)  
   Virtual router election priority.
 - **track_interface** (Block List)  
@@ -274,6 +278,9 @@ The following attributes are exported:
 Same as [`vrrp_group` attributes for address in family_inet](#vrrp_group-attributes-for-address-in-family_inet)
 block but without `authentication_key`, `authentication_type` and with  
 
+- **advertise_interval** (Number)  
+  Advertisement interval (milliseconds).  
+  Replace `advertise_interval` of family_inet (in seconds).
 - **virtual_link_local_address** (String)  
   Address IPv6 for Virtual link-local addresses.
 

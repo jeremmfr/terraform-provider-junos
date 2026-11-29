@@ -426,11 +426,25 @@ func (rsc *interfaceLogical) Schema(
 													stringvalidator.OneOf("md5", "simple"),
 												},
 											},
+											"fast_interval": schema.Int64Attribute{
+												Optional:    true,
+												Description: "Fast advertisement interval (milliseconds).",
+												Validators: []validator.Int64{
+													int64validator.Between(10, 40950),
+												},
+											},
 											"preempt": schema.BoolAttribute{
 												Optional:    true,
 												Description: "Allow preemption.",
 												Validators: []validator.Bool{
 													tfvalidator.BoolTrue(),
+												},
+											},
+											"preempt_hold_time": schema.Int64Attribute{
+												Optional:    true,
+												Description: "Preemption hold time (seconds).",
+												Validators: []validator.Int64{
+													int64validator.Between(0, 3600),
 												},
 											},
 											"no_preempt": schema.BoolAttribute{
@@ -839,7 +853,7 @@ func (rsc *interfaceLogical) Schema(
 											},
 											"advertise_interval": schema.Int64Attribute{
 												Optional:    true,
-												Description: "Advertisement interval (seconds).",
+												Description: "Advertisement interval (milliseconds).",
 												Validators: []validator.Int64{
 													int64validator.Between(100, 40000),
 												},
@@ -851,11 +865,25 @@ func (rsc *interfaceLogical) Schema(
 													int64validator.Between(1, 15),
 												},
 											},
+											"fast_interval": schema.Int64Attribute{
+												Optional:    true,
+												Description: "Fast advertisement interval (milliseconds).",
+												Validators: []validator.Int64{
+													int64validator.Between(10, 40950),
+												},
+											},
 											"preempt": schema.BoolAttribute{
 												Optional:    true,
 												Description: "Allow preemption.",
 												Validators: []validator.Bool{
 													tfvalidator.BoolTrue(),
+												},
+											},
+											"preempt_hold_time": schema.Int64Attribute{
+												Optional:    true,
+												Description: "Preemption hold time (seconds).",
+												Validators: []validator.Int64{
+													int64validator.Between(0, 3600),
 												},
 											},
 											"no_preempt": schema.BoolAttribute{
@@ -1265,7 +1293,9 @@ type interfaceLogicalBlockFamilyInetBlockAddressBlockVRRPGroup struct {
 	AuthenticationKeyWO        types.String                                                               `tfsdk:"authentication_key_wo"`
 	AuthenticationKeyWOVersion types.Int64                                                                `tfsdk:"authentication_key_wo_version"`
 	AuthenticationType         types.String                                                               `tfsdk:"authentication_type"`
+	FastInterval               types.Int64                                                                `tfsdk:"fast_interval"`
 	Preempt                    types.Bool                                                                 `tfsdk:"preempt"`
+	PreemptHoldTime            types.Int64                                                                `tfsdk:"preempt_hold_time"`
 	NoPreempt                  types.Bool                                                                 `tfsdk:"no_preempt"`
 	Priority                   types.Int64                                                                `tfsdk:"priority"`
 	TrackInterface             []interfaceLogicalBlockFamilyBlockAddressBlockVRRPGroupBlockTrackInterface `tfsdk:"track_interface"`
@@ -1283,7 +1313,9 @@ type interfaceLogicalBlockFamilyInetBlockAddressBlockVRRPGroupConfig struct {
 	AuthenticationKeyWO        types.String `tfsdk:"authentication_key_wo"`
 	AuthenticationKeyWOVersion types.Int64  `tfsdk:"authentication_key_wo_version"`
 	AuthenticationType         types.String `tfsdk:"authentication_type"`
+	FastInterval               types.Int64  `tfsdk:"fast_interval"`
 	Preempt                    types.Bool   `tfsdk:"preempt"`
+	PreemptHoldTime            types.Int64  `tfsdk:"preempt_hold_time"`
 	NoPreempt                  types.Bool   `tfsdk:"no_preempt"`
 	Priority                   types.Int64  `tfsdk:"priority"`
 	TrackInterface             types.List   `tfsdk:"track_interface"`
@@ -1382,7 +1414,9 @@ type interfaceLogicalBlockFamilyInet6BlockAddressBlockVRRPGroup struct {
 	NoAcceptData            types.Bool                                                                 `tfsdk:"no_accept_data"`
 	AdvertiseInterval       types.Int64                                                                `tfsdk:"advertise_interval"`
 	AdvertisementsThreshold types.Int64                                                                `tfsdk:"advertisements_threshold"`
+	FastInterval            types.Int64                                                                `tfsdk:"fast_interval"`
 	Preempt                 types.Bool                                                                 `tfsdk:"preempt"`
+	PreemptHoldTime         types.Int64                                                                `tfsdk:"preempt_hold_time"`
 	NoPreempt               types.Bool                                                                 `tfsdk:"no_preempt"`
 	Priority                types.Int64                                                                `tfsdk:"priority"`
 	VirtualLinkLocalAddress types.String                                                               `tfsdk:"virtual_link_local_address"`
@@ -1397,7 +1431,9 @@ type interfaceLogicalBlockFamilyInet6BlockAddressBlockVRRPGroupConfig struct {
 	NoAcceptData            types.Bool   `tfsdk:"no_accept_data"`
 	AdvertiseInterval       types.Int64  `tfsdk:"advertise_interval"`
 	AdvertisementsThreshold types.Int64  `tfsdk:"advertisements_threshold"`
+	FastInterval            types.Int64  `tfsdk:"fast_interval"`
 	Preempt                 types.Bool   `tfsdk:"preempt"`
+	PreemptHoldTime         types.Int64  `tfsdk:"preempt_hold_time"`
 	NoPreempt               types.Bool   `tfsdk:"no_preempt"`
 	Priority                types.Int64  `tfsdk:"priority"`
 	VirtualLinkLocalAddress types.String `tfsdk:"virtual_link_local_address"`
@@ -1663,6 +1699,28 @@ func (rsc *interfaceLogical) ValidateConfig(
 									vrrpGroup.Identifier.ValueInt64(), address.CidrIP.ValueString()),
 							)
 						}
+						if !vrrpGroup.AdvertiseInterval.IsNull() && !vrrpGroup.AdvertiseInterval.IsUnknown() &&
+							!vrrpGroup.FastInterval.IsNull() && !vrrpGroup.FastInterval.IsUnknown() {
+							resp.Diagnostics.AddAttributeError(
+								path.Root("family_inet").AtName("address").AtListIndex(i).
+									AtName("vrrp_group").AtListIndex(ii).AtName("fast_interval"),
+								tfdiag.ConflictConfigErrSummary,
+								fmt.Sprintf("advertise_interval and fast_interval cannot be configured together"+
+									" in vrrp_group block %d in address block %q in family_inet block",
+									vrrpGroup.Identifier.ValueInt64(), address.CidrIP.ValueString()),
+							)
+						}
+						if !vrrpGroup.PreemptHoldTime.IsNull() && !vrrpGroup.PreemptHoldTime.IsUnknown() &&
+							vrrpGroup.Preempt.IsNull() {
+							resp.Diagnostics.AddAttributeError(
+								path.Root("family_inet").AtName("address").AtListIndex(i).
+									AtName("vrrp_group").AtListIndex(ii).AtName("preempt_hold_time"),
+								tfdiag.MissingConfigErrSummary,
+								fmt.Sprintf("preempt must be specified with preempt_hold_time"+
+									" in vrrp_group block %d in address block %q in family_inet block",
+									vrrpGroup.Identifier.ValueInt64(), address.CidrIP.ValueString()),
+							)
+						}
 
 						if !vrrpGroup.TrackInterface.IsNull() && !vrrpGroup.TrackInterface.IsUnknown() {
 							var configTrackInterface []interfaceLogicalBlockFamilyBlockAddressBlockVRRPGroupBlockTrackInterface
@@ -1850,6 +1908,29 @@ func (rsc *interfaceLogical) ValidateConfig(
 								)
 							}
 							vrrpGroupID[identifier] = struct{}{}
+						}
+
+						if !vrrpGroup.AdvertiseInterval.IsNull() && !vrrpGroup.AdvertiseInterval.IsUnknown() &&
+							!vrrpGroup.FastInterval.IsNull() && !vrrpGroup.FastInterval.IsUnknown() {
+							resp.Diagnostics.AddAttributeError(
+								path.Root("family_inet6").AtName("address").AtListIndex(i).
+									AtName("vrrp_group").AtListIndex(ii).AtName("fast_interval"),
+								tfdiag.ConflictConfigErrSummary,
+								fmt.Sprintf("advertise_interval and fast_interval cannot be configured together"+
+									" in vrrp_group block %d in address block %q in family_inet6 block",
+									vrrpGroup.Identifier.ValueInt64(), address.CidrIP.ValueString()),
+							)
+						}
+						if !vrrpGroup.PreemptHoldTime.IsNull() && !vrrpGroup.PreemptHoldTime.IsUnknown() &&
+							vrrpGroup.Preempt.IsNull() {
+							resp.Diagnostics.AddAttributeError(
+								path.Root("family_inet6").AtName("address").AtListIndex(i).
+									AtName("vrrp_group").AtListIndex(ii).AtName("preempt_hold_time"),
+								tfdiag.MissingConfigErrSummary,
+								fmt.Sprintf("preempt must be specified with preempt_hold_time"+
+									" in vrrp_group block %d in address block %q in family_inet6 block",
+									vrrpGroup.Identifier.ValueInt64(), address.CidrIP.ValueString()),
+							)
 						}
 
 						if !vrrpGroup.TrackInterface.IsNull() && !vrrpGroup.TrackInterface.IsUnknown() {
@@ -2975,8 +3056,16 @@ func (block *interfaceLogicalBlockFamilyInetBlockAddressBlockVRRPGroup) configSe
 		configSet = append(configSet, setPrefix+"advertisements-threshold "+
 			utils.ConvI64toa(block.AdvertisementsThreshold.ValueInt64()))
 	}
+	if !block.FastInterval.IsNull() {
+		configSet = append(configSet, setPrefix+"fast-interval "+
+			utils.ConvI64toa(block.FastInterval.ValueInt64()))
+	}
 	if block.Preempt.ValueBool() {
 		configSet = append(configSet, setPrefix+"preempt")
+		if !block.PreemptHoldTime.IsNull() {
+			configSet = append(configSet, setPrefix+"preempt hold-time "+
+				utils.ConvI64toa(block.PreemptHoldTime.ValueInt64()))
+		}
 	}
 	if block.NoPreempt.ValueBool() {
 		configSet = append(configSet, setPrefix+"no-preempt")
@@ -3099,8 +3188,16 @@ func (block *interfaceLogicalBlockFamilyInet6BlockAddressBlockVRRPGroup) configS
 		configSet = append(configSet, setPrefix+"advertisements-threshold "+
 			utils.ConvI64toa(block.AdvertisementsThreshold.ValueInt64()))
 	}
+	if !block.FastInterval.IsNull() {
+		configSet = append(configSet, setPrefix+"fast-interval "+
+			utils.ConvI64toa(block.FastInterval.ValueInt64()))
+	}
 	if block.Preempt.ValueBool() {
 		configSet = append(configSet, setPrefix+"preempt")
+		if !block.PreemptHoldTime.IsNull() {
+			configSet = append(configSet, setPrefix+"preempt hold-time "+
+				utils.ConvI64toa(block.PreemptHoldTime.ValueInt64()))
+		}
 	}
 	if block.NoPreempt.ValueBool() {
 		configSet = append(configSet, setPrefix+"no-preempt")
@@ -3575,8 +3672,19 @@ func (block *interfaceLogicalBlockFamilyInetBlockAddressBlockVRRPGroup) read(
 		block.AuthenticationType = types.StringValue(itemTrim)
 	case itemTrim == "no-accept-data":
 		block.NoAcceptData = types.BoolValue(true)
+	case balt.CutPrefixInString(&itemTrim, "fast-interval "):
+		block.FastInterval, err = tfdata.ConvAtoi64Value(itemTrim)
+		if err != nil {
+			return err
+		}
 	case itemTrim == "no-preempt":
 		block.NoPreempt = types.BoolValue(true)
+	case balt.CutPrefixInString(&itemTrim, "preempt hold-time "):
+		block.Preempt = types.BoolValue(true)
+		block.PreemptHoldTime, err = tfdata.ConvAtoi64Value(itemTrim)
+		if err != nil {
+			return err
+		}
 	case itemTrim == "preempt":
 		block.Preempt = types.BoolValue(true)
 	case balt.CutPrefixInString(&itemTrim, "priority "):
@@ -3719,8 +3827,19 @@ func (block *interfaceLogicalBlockFamilyInet6BlockAddressBlockVRRPGroup) read(it
 		}
 	case itemTrim == "no-accept-data":
 		block.NoAcceptData = types.BoolValue(true)
+	case balt.CutPrefixInString(&itemTrim, "fast-interval "):
+		block.FastInterval, err = tfdata.ConvAtoi64Value(itemTrim)
+		if err != nil {
+			return err
+		}
 	case itemTrim == "no-preempt":
 		block.NoPreempt = types.BoolValue(true)
+	case balt.CutPrefixInString(&itemTrim, "preempt hold-time "):
+		block.Preempt = types.BoolValue(true)
+		block.PreemptHoldTime, err = tfdata.ConvAtoi64Value(itemTrim)
+		if err != nil {
+			return err
+		}
 	case itemTrim == "preempt":
 		block.Preempt = types.BoolValue(true)
 	case balt.CutPrefixInString(&itemTrim, "priority "):
