@@ -29,6 +29,9 @@ resource "junos_evpn" "default" {
 
 The following arguments are supported:
 
+-> **Note:** At least one of `default_gateway`, `duplicate_mac_detection`, `encapsulation`,
+`extended_vni_all`, `multicast_mode` or `no_core_isolation` need to be set.
+
 - **routing_instance** (Optional, String, Forces new resource)  
   Routing instance.  
   Need to be `default` (for root level) or the name of routing instance.  
@@ -44,12 +47,12 @@ The following arguments are supported:
   Service type of mac-vrf routing instance.  
   Need to be `vlan-aware`, `vlan-based` or `vlan-bundle`.  
   `routing_instance_mac_vrf` need to be true.
-- **encapsulation** (Required, String)  
-  Encapsulation type for EVPN.  
-  Need to be `mpls` or `vxlan`.
 - **default_gateway** (Optional, String)  
   Default gateway mode.  
   Need to be `advertise`, `do-not-advertise` or `no-gateway-community`.
+- **encapsulation** (Optional, String)  
+  Encapsulation type for EVPN.  
+  Need to be `mpls` or `vxlan`.
 - **duplicate_mac_detection** (Optional, Block)  
   Duplicate MAC detection settings.  
   An attribute of block need to be set.

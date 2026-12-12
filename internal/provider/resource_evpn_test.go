@@ -34,3 +34,42 @@ func TestAccResourceEvpn_basic(t *testing.T) {
 		})
 	}
 }
+
+func TestAccResourceEvpn_switch(t *testing.T) {
+	if os.Getenv("TESTACC_SWITCH") != "" {
+		resource.Test(t, resource.TestCase{
+			PreCheck:                 func() { testAccPreCheck(t) },
+			ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+			Steps: []resource.TestStep{
+				{
+					ConfigDirectory: config.TestStepDirectory(),
+					Check: resource.ComposeTestCheckFunc(
+						resource.TestCheckNoResourceAttr("junos_evpn.testacc_evpn_default",
+							"encapsulation"),
+						resource.TestCheckResourceAttr("junos_evpn.testacc_evpn_default",
+							"default_gateway", "do-not-advertise"),
+					),
+				},
+				{
+					ResourceName:      "junos_evpn.testacc_evpn_default",
+					ImportState:       true,
+					ImportStateVerify: true,
+				},
+				{
+					ConfigDirectory: config.TestStepDirectory(),
+					Check: resource.ComposeTestCheckFunc(
+						resource.TestCheckResourceAttr("junos_evpn.testacc_evpn_default",
+							"encapsulation", "vxlan"),
+					),
+				},
+				{
+					ConfigDirectory: config.TestStepDirectory(),
+					Check: resource.ComposeTestCheckFunc(
+						resource.TestCheckNoResourceAttr("junos_evpn.testacc_evpn_default",
+							"encapsulation"),
+					),
+				},
+			},
+		})
+	}
+}
