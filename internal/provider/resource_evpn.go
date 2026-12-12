@@ -108,18 +108,18 @@ func (rsc *evpn) Schema(
 					tfvalidator.StringFormat(tfvalidator.DefaultFormat),
 				},
 			},
-			"encapsulation": schema.StringAttribute{
-				Required:    true,
-				Description: "Encapsulation type for EVPN.",
-				Validators: []validator.String{
-					stringvalidator.OneOf("mpls", "vxlan"),
-				},
-			},
 			"default_gateway": schema.StringAttribute{
 				Optional:    true,
 				Description: "Default gateway mode.",
 				Validators: []validator.String{
 					stringvalidator.OneOf("advertise", "do-not-advertise", "no-gateway-community"),
+				},
+			},
+			"encapsulation": schema.StringAttribute{
+				Optional:    true,
+				Description: "Encapsulation type for EVPN.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("mpls", "vxlan"),
 				},
 			},
 			"extended_vni_all": schema.BoolAttribute{
@@ -298,8 +298,8 @@ const (
 type evpnData struct {
 	ID                         types.String                    `tfsdk:"id"`
 	RoutingInstance            types.String                    `tfsdk:"routing_instance"`
-	Encapsulation              types.String                    `tfsdk:"encapsulation"`
 	DefaultGateway             types.String                    `tfsdk:"default_gateway"`
+	Encapsulation              types.String                    `tfsdk:"encapsulation"`
 	ExtendedVniAll             types.Bool                      `tfsdk:"extended_vni_all"`
 	MulticastMode              types.String                    `tfsdk:"multicast_mode"`
 	NoCoreIsolation            types.Bool                      `tfsdk:"no_core_isolation"`
@@ -313,8 +313,8 @@ type evpnData struct {
 type evpnConfig struct {
 	ID                         types.String                      `tfsdk:"id"`
 	RoutingInstance            types.String                      `tfsdk:"routing_instance"`
-	Encapsulation              types.String                      `tfsdk:"encapsulation"`
 	DefaultGateway             types.String                      `tfsdk:"default_gateway"`
+	Encapsulation              types.String                      `tfsdk:"encapsulation"`
 	ExtendedVniAll             types.Bool                        `tfsdk:"extended_vni_all"`
 	MulticastMode              types.String                      `tfsdk:"multicast_mode"`
 	NoCoreIsolation            types.Bool                        `tfsdk:"no_core_isolation"`
@@ -364,6 +364,18 @@ func (rsc *evpn) ValidateConfig(
 		return
 	}
 
+	if config.DefaultGateway.IsNull() &&
+		config.DuplicateMacDetection == nil &&
+		config.Encapsulation.IsNull() &&
+		config.ExtendedVniAll.IsNull() &&
+		config.MulticastMode.IsNull() &&
+		config.NoCoreIsolation.IsNull() {
+		resp.Diagnostics.AddError(
+			tfdiag.MissingConfigErrSummary,
+			"at least one of default_gateway, duplicate_mac_detection, encapsulation, "+
+				"extended_vni_all, multicast_mode or no_core_isolation must be specified",
+		)
+	}
 	if config.RoutingInstance.IsNull() ||
 		(!config.RoutingInstance.IsUnknown() && config.RoutingInstance.ValueString() == junos.DefaultW) {
 		if config.SwitchOrRIOptions == nil {
@@ -385,13 +397,6 @@ func (rsc *evpn) ValidateConfig(
 				path.Root("routing_instance_mac_vrf"),
 				tfdiag.ConflictConfigErrSummary,
 				fmt.Sprintf("routing_instance_mac_vrf cannot be configured when routing_instance = %q", junos.DefaultW),
-			)
-		}
-		if !config.DefaultGateway.IsNull() && !config.DefaultGateway.IsUnknown() {
-			resp.Diagnostics.AddAttributeError(
-				path.Root("default_gateway"),
-				tfdiag.ConflictConfigErrSummary,
-				fmt.Sprintf("default_gateway cannot be configured when routing_instance = %q", junos.DefaultW),
 			)
 		}
 	}
@@ -702,10 +707,6 @@ func (rscData *evpnData) set(
 			return path.Root("routing_instance_mac_vrf"),
 				fmt.Errorf("routing_instance_mac_vrf cannot be configured when routing_instance = %q", junos.DefaultW)
 		}
-		if !rscData.DefaultGateway.IsNull() {
-			return path.Root("default_gateway"),
-				fmt.Errorf("default_gateway cannot be configured when routing_instance = %q", junos.DefaultW)
-		}
 		setSwitchRIPrefix += "switch-options "
 	default:
 		setPrefix += junos.RoutingInstancesWS + routingInstance + " "
@@ -713,6 +714,16 @@ func (rscData *evpnData) set(
 	}
 	setPrefix += "protocols evpn "
 
+	if rscData.DefaultGateway.IsNull() &&
+		rscData.DuplicateMacDetection == nil &&
+		rscData.Encapsulation.IsNull() &&
+		!rscData.ExtendedVniAll.ValueBool() &&
+		rscData.MulticastMode.IsNull() &&
+		!rscData.NoCoreIsolation.ValueBool() {
+		return path.Root("encapsulation"),
+			errors.New("at least one of default_gateway, duplicate_mac_detection, encapsulation, " +
+				"extended_vni_all, multicast_mode or no_core_isolation must be specified")
+	}
 	if rscData.RoutingInstanceEvpn.ValueBool() {
 		if rscData.SwitchOrRIOptions == nil {
 			return path.Root("switch_or_ri_options"),
@@ -742,14 +753,8 @@ func (rscData *evpnData) set(
 		}
 		configSet = append(configSet, setSwitchRIPrefix+"service-type "+v)
 	}
-	if v := rscData.Encapsulation.ValueString(); v != "" {
-		configSet = append(configSet, setPrefix+"encapsulation "+v)
-	}
 	if v := rscData.DefaultGateway.ValueString(); v != "" {
 		configSet = append(configSet, setPrefix+"default-gateway "+v)
-	}
-	if rscData.ExtendedVniAll.ValueBool() {
-		configSet = append(configSet, setPrefix+"extended-vni-list all")
 	}
 	if rscData.DuplicateMacDetection != nil {
 		if rscData.DuplicateMacDetection.isEmpty() {
@@ -771,6 +776,12 @@ func (rscData *evpnData) set(
 				utils.ConvI64toa(rscData.DuplicateMacDetection.DetectionWindow.ValueInt64()),
 			)
 		}
+	}
+	if v := rscData.Encapsulation.ValueString(); v != "" {
+		configSet = append(configSet, setPrefix+"encapsulation "+v)
+	}
+	if rscData.ExtendedVniAll.ValueBool() {
+		configSet = append(configSet, setPrefix+"extended-vni-list all")
 	}
 	if v := rscData.MulticastMode.ValueString(); v != "" {
 		configSet = append(configSet, setPrefix+"multicast-mode "+v)
