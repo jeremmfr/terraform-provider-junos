@@ -197,7 +197,18 @@ func TestAccResourceInterfacePhysical_srx(t *testing.T) {
 					Check: resource.ComposeTestCheckFunc(
 						resource.TestCheckResourceAttr("junos_interface_physical.testacc_interface_reth",
 							"parent_ether_opts.redundancy_group", "1"),
+						resource.TestCheckResourceAttr("junos_interface_physical.testacc_interface_reth",
+							"mac", "00:00:5e:00:53:01"),
+						resource.TestCheckResourceAttr("junos_interface_physical.testacc_interface_lo0",
+							"redundant_pseudo_interface_redundancy_group", "1"),
 					),
+				},
+				{
+					ConfigDirectory: config.TestStepDirectory(),
+					ConfigVariables: map[string]config.Variable{
+						"interface":  config.StringVariable(testaccInterface),
+						"interface2": config.StringVariable(testaccInterface2),
+					},
 				},
 				{
 					ConfigDirectory: config.TestStepDirectory(),

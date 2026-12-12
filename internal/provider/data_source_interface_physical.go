@@ -126,6 +126,10 @@ func (dsc *interfacePhysicalDataSource) Schema(
 				Computed:    true,
 				Description: "Link operational mode.",
 			},
+			"mac": schema.StringAttribute{
+				Computed:    true,
+				Description: "Hardware MAC address.",
+			},
 			"mtu": schema.Int64Attribute{
 				Computed:    true,
 				Description: "Maximum transmission unit.",
@@ -137,6 +141,10 @@ func (dsc *interfacePhysicalDataSource) Schema(
 			"no_gratuitous_arp_request": schema.BoolAttribute{
 				Computed:    true,
 				Description: "Ignore gratuitous ARP request.",
+			},
+			"redundant_pseudo_interface_redundancy_group": schema.Int64Attribute{
+				Computed:    true,
+				Description: "Pseudo interface redundancy options - Redundancy group of this interface.",
 			},
 			"speed": schema.StringAttribute{
 				Computed:    true,
@@ -283,8 +291,10 @@ type interfacePhysicalDataSourceData struct {
 	HoldTimeDown           types.Int64                            `tfsdk:"hold_time_down"`
 	HoldTimeUp             types.Int64                            `tfsdk:"hold_time_up"`
 	LinkMode               types.String                           `tfsdk:"link_mode"`
+	Mac                    types.String                           `tfsdk:"mac"`
 	Mtu                    types.Int64                            `tfsdk:"mtu"`
 	NoGratuitousArpRequest types.Bool                             `tfsdk:"no_gratuitous_arp_request"`
+	PseudoRedundancyGroup  types.Int64                            `tfsdk:"redundant_pseudo_interface_redundancy_group"`
 	Speed                  types.String                           `tfsdk:"speed"`
 	StormControl           types.String                           `tfsdk:"storm_control"`
 	Trunk                  types.Bool                             `tfsdk:"trunk"`
@@ -437,10 +447,12 @@ func (dscData *interfacePhysicalDataSourceData) copyFromResourceData(rscData int
 	dscData.HoldTimeDown = rscData.HoldTimeDown
 	dscData.HoldTimeUp = rscData.HoldTimeUp
 	dscData.LinkMode = rscData.LinkMode
+	dscData.Mac = rscData.Mac
 	dscData.Mtu = rscData.Mtu
 	dscData.NoGratuitousArpReply = rscData.NoGratuitousArpReply
 	dscData.NoGratuitousArpRequest = rscData.NoGratuitousArpRequest
 	dscData.ParentEtherOpts = rscData.ParentEtherOpts
+	dscData.PseudoRedundancyGroup = rscData.PseudoRedundancyGroup
 	dscData.Speed = rscData.Speed
 	dscData.StormControl = rscData.StormControl
 	dscData.Trunk = rscData.Trunk
