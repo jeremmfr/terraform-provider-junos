@@ -92,6 +92,8 @@ The following attributes are exported:
   Link up hold time (milliseconds).
 - **link_mode** (String)  
   Link operational mode.
+- **mac** (String)  
+  Hardware MAC address.
 - **mtu** (Number)  
   Maximum transmission unit.
 - **no_gratuitous_arp_reply** (Boolean)  
@@ -102,6 +104,8 @@ The following attributes are exported:
   The `aggregated-ether-options` or `redundant-ether-options` configuration
   (it depends on the interface `name`).  
   See [below for nested schema](#parent_ether_opts-attributes).
+- **redundant_pseudo_interface_redundancy_group** (Number)  
+  Pseudo interface redundancy options - Redundancy group of this interface.
 - **speed** (String)  
   Link speed.
 - **storm_control** (String)  

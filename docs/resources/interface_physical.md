@@ -98,6 +98,8 @@ The following arguments are supported:
 - **link_mode** (Optional, String)  
   Link operational mode.  
   Need to be `automatic`, `full-duplex` or `half-duplex`.
+- **mac** (Optional, String)  
+  Hardware MAC address.
 - **mtu** (Optional, Number)  
   Maximum transmission unit.
 - **no_gratuitous_arp_reply** (Optional, Boolean)  
@@ -108,6 +110,9 @@ The following arguments are supported:
   Declare `aggregated-ether-options` or `redundant-ether-options` configuration
   (it depends on the interface `name`).  
   See [below for nested schema](#parent_ether_opts-arguments).
+- **redundant_pseudo_interface_redundancy_group** (Optional, Number)  
+  Pseudo interface redundancy options - Redundancy group of this interface (0..255).  
+  Only compatible with `lo0` interface.
 - **speed** (Optional, String)  
   Link speed.  
   Must be a valid speed (10m | 100m | 1g ...)
