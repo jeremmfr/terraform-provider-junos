@@ -242,6 +242,22 @@ func TestStringCIDRNetwork(t *testing.T) {
 			val:         types.StringValue("192.0.2."),
 			expectError: true,
 		},
+		"valid ipv6 canonical": {
+			val:         types.StringValue("ff02::1:ff00:0/104"),
+			expectError: false,
+		},
+		"valid ipv6 not canonical": {
+			val:         types.StringValue("ff02:0:0:0:0:1:ff00::/104"),
+			expectError: false,
+		},
+		"invalid ipv6 uppercase": {
+			val:         types.StringValue("2001:DB8::/32"),
+			expectError: true,
+		},
+		"invalid ipv6": {
+			val:         types.StringValue("ff02:0:0:0:0:1:ff00:1/104"),
+			expectError: true,
+		},
 	}
 
 	for name, test := range tests {
