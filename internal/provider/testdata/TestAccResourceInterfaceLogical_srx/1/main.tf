@@ -53,6 +53,7 @@ resource "junos_interface_logical" "testacc_interface_logical" {
         authentication_key       = "thePassWord"
         authentication_type      = "md5"
         preempt                  = true
+        preempt_hold_time        = 10
         priority                 = 100
         track_interface {
           interface     = junos_interface_physical.testacc_interface_logical_phy.name
@@ -81,6 +82,7 @@ resource "junos_interface_logical" "testacc_interface_logical" {
         advertise_interval       = 100
         advertisements_threshold = 3
         preempt                  = true
+        preempt_hold_time        = 20
         priority                 = 100
         track_interface {
           interface     = junos_interface_physical.testacc_interface_logical_phy.name
