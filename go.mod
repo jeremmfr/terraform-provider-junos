@@ -1,6 +1,6 @@
 module github.com/jeremmfr/terraform-provider-junos
 
-go 1.26.0
+go 1.27.0
 
 require (
 	github.com/hashicorp/go-version v1.9.0
@@ -8,7 +8,7 @@ require (
 	github.com/hashicorp/terraform-plugin-framework-validators v0.19.0
 	github.com/hashicorp/terraform-plugin-go v0.31.0
 	github.com/hashicorp/terraform-plugin-testing v1.16.0
-	github.com/jeremmfr/go-netconf v0.6.0
+	github.com/jeremmfr/go-netconf v0.7.0
 	github.com/jeremmfr/go-utils v0.13.0
 	github.com/jeremmfr/junosdecode v1.1.1
 	github.com/quasilyte/go-ruleguard/dsl v0.3.23
