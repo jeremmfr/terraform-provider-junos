@@ -31,8 +31,17 @@ resource "junos_interface_physical" "testacc_interface_reth" {
   ]
   name        = "reth0"
   description = "testacc_interface_reth"
+  mac         = "00:00:5e:00:53:01"
   parent_ether_opts {
     redundancy_group = 1
     minimum_links    = 1
   }
+}
+resource "junos_interface_physical" "testacc_interface_lo0" {
+  depends_on = [
+    junos_chassis_cluster.testacc_interface
+  ]
+  name                                        = "lo0"
+  no_disable_on_destroy                       = true
+  redundant_pseudo_interface_redundancy_group = 1
 }

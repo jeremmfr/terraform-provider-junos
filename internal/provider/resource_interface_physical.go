@@ -166,6 +166,13 @@ func (rsc *interfacePhysical) Schema(
 					stringvalidator.OneOf("automatic", "full-duplex", "half-duplex"),
 				},
 			},
+			"mac": schema.StringAttribute{
+				Optional:    true,
+				Description: "Hardware MAC address.",
+				Validators: []validator.String{
+					tfvalidator.StringMACAddress().WithMac48ColonHexa(),
+				},
+			},
 			"mtu": schema.Int64Attribute{
 				Optional:    true,
 				Description: "Maximum transmission unit.",
@@ -185,6 +192,13 @@ func (rsc *interfacePhysical) Schema(
 				Description: "Ignore gratuitous ARP request.",
 				Validators: []validator.Bool{
 					tfvalidator.BoolTrue(),
+				},
+			},
+			"redundant_pseudo_interface_redundancy_group": schema.Int64Attribute{
+				Optional:    true,
+				Description: "Pseudo interface redundancy options - Redundancy group of this interface.",
+				Validators: []validator.Int64{
+					int64validator.Between(0, 255),
 				},
 			},
 			"speed": schema.StringAttribute{
@@ -689,9 +703,11 @@ type interfacePhysicalData struct {
 	HoldTimeDown           types.Int64                            `tfsdk:"hold_time_down"`
 	HoldTimeUp             types.Int64                            `tfsdk:"hold_time_up"`
 	LinkMode               types.String                           `tfsdk:"link_mode"`
+	Mac                    types.String                           `tfsdk:"mac"`
 	Mtu                    types.Int64                            `tfsdk:"mtu"`
 	NoGratuitousArpReply   types.Bool                             `tfsdk:"no_gratuitous_arp_reply"`
 	NoGratuitousArpRequest types.Bool                             `tfsdk:"no_gratuitous_arp_request"`
+	PseudoRedundancyGroup  types.Int64                            `tfsdk:"redundant_pseudo_interface_redundancy_group"`
 	Speed                  types.String                           `tfsdk:"speed"`
 	StormControl           types.String                           `tfsdk:"storm_control"`
 	Trunk                  types.Bool                             `tfsdk:"trunk"`
@@ -706,6 +722,7 @@ type interfacePhysicalData struct {
 	ParentEtherOpts        *interfacePhysicalBlockParentEtherOpts `tfsdk:"parent_ether_opts"`
 }
 
+//nolint:lll
 type interfacePhysicalConfig struct {
 	ID                     types.String                                 `tfsdk:"id"`
 	Name                   types.String                                 `tfsdk:"name"`
@@ -718,9 +735,11 @@ type interfacePhysicalConfig struct {
 	HoldTimeDown           types.Int64                                  `tfsdk:"hold_time_down"`
 	HoldTimeUp             types.Int64                                  `tfsdk:"hold_time_up"`
 	LinkMode               types.String                                 `tfsdk:"link_mode"`
+	Mac                    types.String                                 `tfsdk:"mac"`
 	Mtu                    types.Int64                                  `tfsdk:"mtu"`
 	NoGratuitousArpReply   types.Bool                                   `tfsdk:"no_gratuitous_arp_reply"`
 	NoGratuitousArpRequest types.Bool                                   `tfsdk:"no_gratuitous_arp_request"`
+	PseudoRedundancyGroup  types.Int64                                  `tfsdk:"redundant_pseudo_interface_redundancy_group"`
 	Speed                  types.String                                 `tfsdk:"speed"`
 	StormControl           types.String                                 `tfsdk:"storm_control"`
 	Trunk                  types.Bool                                   `tfsdk:"trunk"`
@@ -1197,6 +1216,19 @@ func (rsc *interfacePhysical) ValidateConfig(
 			tfdiag.MissingConfigErrSummary,
 			"hold_time_down and hold_time_up must be specified together",
 		)
+	}
+
+	if !config.PseudoRedundancyGroup.IsNull() && !config.PseudoRedundancyGroup.IsUnknown() {
+		if !config.Name.IsUnknown() {
+			if v := config.Name.ValueString(); v != "lo0" {
+				resp.Diagnostics.AddAttributeError(
+					path.Root("redundant_pseudo_interface_redundancy_group"),
+					tfdiag.ConflictConfigErrSummary,
+					fmt.Sprintf("redundant_pseudo_interface_redundancy_group not compatible with this interface %q"+
+						" (need to be lo0 interface)", v),
+				)
+			}
+		}
 	}
 }
 
@@ -1895,6 +1927,9 @@ func (rscData *interfacePhysicalData) set(
 	if v := rscData.LinkMode.ValueString(); v != "" {
 		configSet = append(configSet, setPrefix+"link-mode "+v)
 	}
+	if v := rscData.Mac.ValueString(); v != "" {
+		configSet = append(configSet, setPrefix+"mac "+v)
+	}
 	if !rscData.Mtu.IsNull() {
 		configSet = append(configSet, setPrefix+"mtu "+
 			utils.ConvI64toa(rscData.Mtu.ValueInt64()))
@@ -1914,6 +1949,15 @@ func (rscData *interfacePhysicalData) set(
 			return path.Root("parent_ether_opts").AtName("*"), errors.New("parent_ether_opts block is empty")
 		}
 		configSet = append(configSet, blockSet...)
+	}
+	if !rscData.PseudoRedundancyGroup.IsNull() {
+		if v := rscData.Name.ValueString(); v != "lo0" {
+			return path.Root("redundant_pseudo_interface_redundancy_group"),
+				fmt.Errorf("redundant_pseudo_interface_redundancy_group not compatible with this interface %q"+
+					" (need to be lo0 interface)", v)
+		}
+		configSet = append(configSet, setPrefix+"redundant-pseudo-interface-options redundancy-group "+
+			utils.ConvI64toa(rscData.PseudoRedundancyGroup.ValueInt64()))
 	}
 	if v := rscData.Speed.ValueString(); v != "" {
 		configSet = append(configSet, setPrefix+"speed "+v)
@@ -2240,6 +2284,8 @@ func (rscData *interfacePhysicalData) read(
 				}
 			case balt.CutPrefixInString(&itemTrim, "link-mode "):
 				rscData.LinkMode = types.StringValue(itemTrim)
+			case balt.CutPrefixInString(&itemTrim, "mac "):
+				rscData.Mac = types.StringValue(itemTrim)
 			case balt.CutPrefixInString(&itemTrim, "mtu "):
 				rscData.Mtu, err = tfdata.ConvAtoi64Value(itemTrim)
 				if err != nil {
@@ -2256,6 +2302,11 @@ func (rscData *interfacePhysicalData) read(
 				rscData.NoGratuitousArpReply = types.BoolValue(true)
 			case itemTrim == "no-gratuitous-arp-request":
 				rscData.NoGratuitousArpRequest = types.BoolValue(true)
+			case balt.CutPrefixInString(&itemTrim, "redundant-pseudo-interface-options redundancy-group "):
+				rscData.PseudoRedundancyGroup, err = tfdata.ConvAtoi64Value(itemTrim)
+				if err != nil {
+					return err
+				}
 			case balt.CutPrefixInString(&itemTrim, "speed "):
 				rscData.Speed = types.StringValue(itemTrim)
 			case balt.CutPrefixInString(&itemTrim, "unit 0 family ethernet-switching storm-control "):
@@ -2458,10 +2509,12 @@ func (rscData *interfacePhysicalData) delOpts(
 		delPrefix + "gratuitous-arp-reply",
 		delPrefix + "hold-time",
 		delPrefix + "link-mode",
+		delPrefix + "mac",
 		delPrefix + "native-vlan-id",
 		delPrefix + "no-gratuitous-arp-reply",
 		delPrefix + "no-gratuitous-arp-request",
 		delPrefix + "redundant-ether-options",
+		delPrefix + "redundant-pseudo-interface-options",
 		delPrefix + "speed",
 		delPrefix + "unit 0 family ethernet-switching interface-mode",
 		delPrefix + "unit 0 family ethernet-switching native-vlan-id",
