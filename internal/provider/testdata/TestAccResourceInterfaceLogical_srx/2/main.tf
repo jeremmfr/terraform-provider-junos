@@ -60,7 +60,8 @@ resource "junos_interface_logical" "testacc_interface_logical" {
   security_inbound_services  = ["telnet"]
   routing_instance           = junos_routing_instance.testacc_interface_logical.name
   family_inet {
-    mtu = 1500
+    mtu     = 1500
+    tcp_mss = 1400
     filter_input_list = [
       junos_firewall_filter.testacc_intlogicalInet.name,
       junos_firewall_filter.testacc_intlogicalInet-bis.name,
@@ -79,7 +80,7 @@ resource "junos_interface_logical" "testacc_interface_logical" {
         identifier               = 100
         virtual_address          = ["192.0.2.2"]
         no_accept_data           = true
-        advertise_interval       = 10
+        fast_interval            = 500
         advertisements_threshold = 3
         authentication_key       = "thePassWord"
         authentication_type      = "md5"
@@ -89,7 +90,8 @@ resource "junos_interface_logical" "testacc_interface_logical" {
     }
   }
   family_inet6 {
-    mtu = 1500
+    mtu     = 1500
+    tcp_mss = 1400
     filter_input_list = [
       junos_firewall_filter.testacc_intlogicalInet6.name,
     ]
@@ -106,7 +108,7 @@ resource "junos_interface_logical" "testacc_interface_logical" {
         virtual_address            = ["2001:db8::2"]
         virtual_link_local_address = "fe80::2"
         no_accept_data             = true
-        advertise_interval         = 100
+        fast_interval              = 500
         no_preempt                 = true
         priority                   = 150
       }

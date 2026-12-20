@@ -186,7 +186,7 @@ func (v StringCIDRNetworkValidator) ValidateString(
 
 	value := req.ConfigValue.ValueString()
 
-	_, ipnet, err := net.ParseCIDR(value)
+	ip, ipnet, err := net.ParseCIDR(value)
 	if err != nil {
 		resp.Diagnostics.AddAttributeError(
 			req.Path,
@@ -206,11 +206,23 @@ func (v StringCIDRNetworkValidator) ValidateString(
 		return
 	}
 
-	if value != ipnet.String() {
+	// compare IPs instead of strings to accept all valid IPv6 notations
+	// (Junos stores the value as written, not only the RFC 5952 canonical form)
+	if !ip.Equal(ipnet.IP) {
 		resp.Diagnostics.AddAttributeError(
 			req.Path,
 			"Invalid CIDR Network",
 			fmt.Sprintf("string is not a CIDR network: %q != %q", value, ipnet),
+		)
+
+		return
+	}
+	// Junos stores IPv6 in lowercase, so uppercase would produce a permanent diff
+	if value != strings.ToLower(value) {
+		resp.Diagnostics.AddAttributeError(
+			req.Path,
+			"Invalid CIDR Network",
+			fmt.Sprintf("string must be in lowercase: %q", value),
 		)
 
 		return
@@ -226,7 +238,7 @@ func StringCIDRNetworkValidateAttribute(
 
 	value := strAttr.ValueString()
 
-	_, ipnet, err := net.ParseCIDR(value)
+	ip, ipnet, err := net.ParseCIDR(value)
 	if err != nil {
 		return err //nolint:wrapcheck
 	}
@@ -234,8 +246,14 @@ func StringCIDRNetworkValidateAttribute(
 		return fmt.Errorf("invalid CIDR: %q", value)
 	}
 
-	if value != ipnet.String() {
+	// compare IPs instead of strings to accept all valid IPv6 notations
+	// (Junos stores the value as written, not only the RFC 5952 canonical form)
+	if !ip.Equal(ipnet.IP) {
 		return fmt.Errorf("string is not a CIDR network: %q != %q", value, ipnet)
+	}
+	// Junos stores IPv6 in lowercase, so uppercase would produce a permanent diff
+	if value != strings.ToLower(value) {
+		return fmt.Errorf("string must be in lowercase: %q", value)
 	}
 
 	return nil

@@ -156,6 +156,7 @@ func (dsc *interfaceLogicalDataSource) Schema(
 					"mtu":                types.Int64Type,
 					"sampling_input":     types.BoolType,
 					"sampling_output":    types.BoolType,
+					"tcp_mss":            types.Int64Type,
 					"address": types.ListType{}.WithElementType(types.ObjectType{}.WithAttributeTypes(map[string]attr.Type{
 						"cidr_ip":                 types.StringType,
 						"preferred":               types.BoolType,
@@ -170,7 +171,9 @@ func (dsc *interfaceLogicalDataSource) Schema(
 							"advertisements_threshold": types.Int64Type,
 							"authentication_key":       types.StringType,
 							"authentication_type":      types.StringType,
+							"fast_interval":            types.Int64Type,
 							"preempt":                  types.BoolType,
+							"preempt_hold_time":        types.Int64Type,
 							"no_preempt":               types.BoolType,
 							"priority":                 types.Int64Type,
 							"track_interface": types.ListType{}.WithElementType(types.ObjectType{}.WithAttributeTypes(map[string]attr.Type{
@@ -223,6 +226,7 @@ func (dsc *interfaceLogicalDataSource) Schema(
 					"mtu":                types.Int64Type,
 					"sampling_input":     types.BoolType,
 					"sampling_output":    types.BoolType,
+					"tcp_mss":            types.Int64Type,
 					"address": types.ListType{}.WithElementType(types.ObjectType{}.WithAttributeTypes(map[string]attr.Type{
 						"cidr_ip":                 types.StringType,
 						"preferred":               types.BoolType,
@@ -235,7 +239,9 @@ func (dsc *interfaceLogicalDataSource) Schema(
 							"no_accept_data":             types.BoolType,
 							"advertise_interval":         types.Int64Type,
 							"advertisements_threshold":   types.Int64Type,
+							"fast_interval":              types.Int64Type,
 							"preempt":                    types.BoolType,
+							"preempt_hold_time":          types.Int64Type,
 							"no_preempt":                 types.BoolType,
 							"priority":                   types.Int64Type,
 							"virtual_link_local_address": types.StringType,
@@ -323,6 +329,7 @@ type interfaceLogicalDataSourceBlockFamilyInet struct {
 	Mtu              types.Int64                                             `tfsdk:"mtu"`
 	SamplingInput    types.Bool                                              `tfsdk:"sampling_input"`
 	SamplingOutput   types.Bool                                              `tfsdk:"sampling_output"`
+	TCPMss           types.Int64                                             `tfsdk:"tcp_mss"`
 	Address          []interfaceLogicalDataSourceBlockFamilyInetBlockAddress `tfsdk:"address"`
 	DHCP             *interfaceLogicalBlockFamilyInetBlockDhcp               `tfsdk:"dhcp"`
 	RPFCheck         *interfaceLogicalBlockFamilyBlockRPFCheck               `tfsdk:"rpf_check"`
@@ -347,7 +354,9 @@ type interfaceLogicalDataSourceBlockFamilyInetBlockAddressBlockVRRPGroup struct 
 	AdvertisementsThreshold types.Int64                                                                `tfsdk:"advertisements_threshold"`
 	AuthenticationKey       types.String                                                               `tfsdk:"authentication_key"`
 	AuthenticationType      types.String                                                               `tfsdk:"authentication_type"`
+	FastInterval            types.Int64                                                                `tfsdk:"fast_interval"`
 	Preempt                 types.Bool                                                                 `tfsdk:"preempt"`
+	PreemptHoldTime         types.Int64                                                                `tfsdk:"preempt_hold_time"`
 	NoPreempt               types.Bool                                                                 `tfsdk:"no_preempt"`
 	Priority                types.Int64                                                                `tfsdk:"priority"`
 	TrackInterface          []interfaceLogicalBlockFamilyBlockAddressBlockVRRPGroupBlockTrackInterface `tfsdk:"track_interface"`
@@ -515,6 +524,7 @@ func (dscBlock *interfaceLogicalDataSourceBlockFamilyInet) copyFromResourceBlock
 	dscBlock.Mtu = block.Mtu
 	dscBlock.SamplingInput = block.SamplingInput
 	dscBlock.SamplingOutput = block.SamplingOutput
+	dscBlock.TCPMss = block.TCPMss
 	dscBlock.DHCP = block.DHCP
 	dscBlock.RPFCheck = block.RPFCheck
 
@@ -553,7 +563,9 @@ func (dscBlock *interfaceLogicalDataSourceBlockFamilyInetBlockAddressBlockVRRPGr
 	dscBlock.AdvertisementsThreshold = block.AdvertisementsThreshold
 	dscBlock.AuthenticationKey = block.AuthenticationKey
 	dscBlock.AuthenticationType = block.AuthenticationType
+	dscBlock.FastInterval = block.FastInterval
 	dscBlock.Preempt = block.Preempt
+	dscBlock.PreemptHoldTime = block.PreemptHoldTime
 	dscBlock.NoPreempt = block.NoPreempt
 	dscBlock.Priority = block.Priority
 	dscBlock.TrackInterface = block.TrackInterface

@@ -98,6 +98,8 @@ The following arguments are supported:
 - **link_mode** (Optional, String)  
   Link operational mode.  
   Need to be `automatic`, `full-duplex` or `half-duplex`.
+- **mac** (Optional, String)  
+  Hardware MAC address.
 - **mtu** (Optional, Number)  
   Maximum transmission unit.
 - **no_gratuitous_arp_reply** (Optional, Boolean)  
@@ -108,6 +110,9 @@ The following arguments are supported:
   Declare `aggregated-ether-options` or `redundant-ether-options` configuration
   (it depends on the interface `name`).  
   See [below for nested schema](#parent_ether_opts-arguments).
+- **redundant_pseudo_interface_redundancy_group** (Optional, Number)  
+  Pseudo interface redundancy options - Redundancy group of this interface (0..255).  
+  Only compatible with `lo0` interface.
 - **speed** (Optional, String)  
   Link speed.  
   Must be a valid speed (10m | 100m | 1g ...)
@@ -136,7 +141,9 @@ The following arguments are supported:
 - **mode** (Required, String)  
   ESI Mode.
 - **auto_derive_lacp** (Optional, Boolean)  
-  Auto-derive ESI value for the interface.
+  Auto-derive ESI value for the interface.  
+  Set `auto-derive lacp` (displayed as `auto-derive lacp-pe-system-id-and-admin-key`
+  since Junos 22.2R1).
 - **df_election_type** (Optional, String)  
   DF Election Type.
 - **identifier** (Optional, String)  

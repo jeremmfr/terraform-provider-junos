@@ -1,6 +1,41 @@
 <!-- markdownlint-disable-file MD013 MD041 -->
 # changelog
 
+## v2.22.0 (2026-12-20)
+
+FEATURES:
+
+* add `junos_policyoptions_damping` resource (Fix [#950](https://github.com/jeremmfr/terraform-provider-junos/issues/950))
+* add `junos_policyoptions_damping` data-source
+
+ENHANCEMENTS:
+
+* **provider**: accept every valid IPv6 notation (not only the RFC 5952 canonical form) on arguments that must be a CIDR network (Fix [#944](https://github.com/jeremmfr/terraform-provider-junos/issues/944))
+* **resource/junos_bgp_group**: add `shutdown` block (Fix [#951](https://github.com/jeremmfr/terraform-provider-junos/issues/951))
+* **resource/junos_bgp_neighbor**: add `shutdown` block (Fix [#951](https://github.com/jeremmfr/terraform-provider-junos/issues/951))
+* **resource/junos_evpn**:
+  * add `routing_instance_mac_vrf`, `routing_instance_service_type` and `extended_vni_all` arguments (Fix [#937](https://github.com/jeremmfr/terraform-provider-junos/issues/937))
+  * `encapsulation` argument is now optional (Fix [#943](https://github.com/jeremmfr/terraform-provider-junos/issues/943))
+  * allow `default_gateway` argument when `routing_instance` = `default`
+* **resource/junos_interface_logical**:
+  * add `tcp_mss` argument in `family_inet` and `family_inet6` block (Fix [#935](https://github.com/jeremmfr/terraform-provider-junos/issues/935))
+  * add `fast_interval` and `preempt_hold_time` arguments in `vrrp_group` block in `address` block in `family_inet` and `family_inet6` blocks (Fix [#945](https://github.com/jeremmfr/terraform-provider-junos/issues/945))
+* **data-source/junos_interface_logical**:
+  * add `tcp_mss` attribute in `family_inet` and `family_inet6` block like resource
+  * add `fast_interval` and `preempt_hold_time` attributes in `vrrp_group` block in `address` block in `family_inet` and `family_inet6` blocks like resource
+* **resource/junos_interface_physical**: add `mac` and `redundant_pseudo_interface_redundancy_group` arguments (Fix [#946](https://github.com/jeremmfr/terraform-provider-junos/issues/946))
+* **data-source/junos_interface_physical**: add `mac` and `redundant_pseudo_interface_redundancy_group` attributes
+* **resource/junos_policyoptions_policy_statement**: add `damping` argument in `then` block and in `then` block in `term` block
+* **data-source/junos_policyoptions_policy_statement**: add `damping` attribute in `then` block and in `then` block in `term` block like resource
+* **resource/junos_security**: add `power_mode_disable` argument in `flow` block
+* **resource/junos_static_route**: add `bfd_liveness_detection` block and `bfd_liveness_detection` block in `qualified_next_hop` block (Fix [#936](https://github.com/jeremmfr/terraform-provider-junos/issues/936))
+* **resource/junos_system_syslog_host**: add `routing_instance` argument (Fix [#942](https://github.com/jeremmfr/terraform-provider-junos/issues/942))
+
+BUG FIXES:
+
+* **resource/junos_interface_physical**: fix a permanent diff when the `auto_derive_lacp` argument in `esi` block is set, the device returns the statement with its new name `auto-derive lacp-pe-system-id-and-admin-key` (Junos 22.2R1 and later) which was not read (Fix [#939](https://github.com/jeremmfr/terraform-provider-junos/issues/939))
+* **data-source/junos_interface_physical**: read `auto_derive_lacp` attribute in `esi` block when the device has the new statement name `auto-derive lacp-pe-system-id-and-admin-key` (Junos 22.2R1 and later)
+
 ## v2.21.0 (2026-10-02)
 
 FEATURES:

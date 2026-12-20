@@ -29,18 +29,30 @@ resource "junos_evpn" "default" {
 
 The following arguments are supported:
 
+-> **Note:** At least one of `default_gateway`, `duplicate_mac_detection`, `encapsulation`,
+`extended_vni_all`, `multicast_mode` or `no_core_isolation` need to be set.
+
 - **routing_instance** (Optional, String, Forces new resource)  
   Routing instance.  
   Need to be `default` (for root level) or the name of routing instance.  
   Defaults to `default`.
 - **routing_instance_evpn** (Optional, Boolean, Forces new resource)  
   Configure routing instance is an evpn instance-type.
-- **encapsulation** (Required, String)  
-  Encapsulation type for EVPN.  
-  Need to be `mpls` or `vxlan`.
+- **routing_instance_mac_vrf** (Optional, Boolean, Forces new resource)  
+  Configure routing instance is a mac-vrf instance-type.  
+  Also add a bridge domain `_` (with only a description) as Junos requires at least one bridge domain
+  in mac-vrf instance.  
+  `routing_instance_service_type` need to be set.
+- **routing_instance_service_type** (Optional, String)  
+  Service type of mac-vrf routing instance.  
+  Need to be `vlan-aware`, `vlan-based` or `vlan-bundle`.  
+  `routing_instance_mac_vrf` need to be true.
 - **default_gateway** (Optional, String)  
   Default gateway mode.  
   Need to be `advertise`, `do-not-advertise` or `no-gateway-community`.
+- **encapsulation** (Optional, String)  
+  Encapsulation type for EVPN.  
+  Need to be `mpls` or `vxlan`.
 - **duplicate_mac_detection** (Optional, Block)  
   Duplicate MAC detection settings.  
   An attribute of block need to be set.
@@ -50,6 +62,8 @@ The following arguments are supported:
     Number of moves to trigger duplicate MAC detection (2..20).
   - **detection_window** (Optional, Number)  
     Time window for detection of duplicate MACs (5..600 seconds).
+- **extended_vni_all** (Optional, Boolean)  
+  Allow all VNI to be extended to EVPN.
 - **multicast_mode** (Optional, String)  
   Multicast mode for EVPN.
 - **no_core_isolation** (Optional, Boolean)  
@@ -57,7 +71,8 @@ The following arguments are supported:
   `routing_instance` need to be `default`.
 - **switch_or_ri_options** (Optional, Block, Forces new resource)  
   Declare `switch-options` or `routing-instance` configuration.  
-  Need to be set if `routing_instance` = `default` or `routing_instance_evpn` = true.  
+  Need to be set if `routing_instance` = `default`, `routing_instance_evpn` = true
+  or `routing_instance_mac_vrf` = true.  
   To avoid conflict with same options on `routing_instance` resource, add him `configure_rd_vrfopts_singly`.
   - **route_distinguisher** (Required, String)  
     Route distinguisher for this instance.
